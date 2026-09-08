@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, 12);
 
     // Create the user + their default workspace in one transaction
-    const user = await db.$transaction(async (tx) => {
+    const user = await db.$transaction(async (tx: any) => {
       const newUser = await tx.user.create({
         data: {
           name: name?.trim() || null,
