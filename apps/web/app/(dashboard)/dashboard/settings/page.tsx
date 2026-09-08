@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { DashboardHeader } from '@/components/dashboard/header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
@@ -16,9 +16,17 @@ import {
   ArrowRight,
 } from 'lucide-react';
 
+interface WorkspaceInfo {
+  workspaceId: string;
+  workspaceName: string;
+  plan: string;
+  monthlyTraces: number;
+}
+
 export default function SettingsBillingPage() {
   const { data: session } = useSession();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [workspaceData, setWorkspaceData] = useState<WorkspaceInfo | null>(null);
 
   // Check if Stripe publishable key is present and not a placeholder mock
   const stripeKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
@@ -28,8 +36,18 @@ export default function SettingsBillingPage() {
     !stripeKey.includes('mock')
   );
 
+  useEffect(() => {
+    fetch('/api/workspace')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setWorkspaceData(data);
+      })
+      .catch(() => {});
+  }, []);
+
   const displayName = session?.user?.name || session?.user?.email?.split('@')[0] || 'My Account';
-  const workspaceName = `${displayName}'s Workspace`;
+  const workspaceName = workspaceData?.workspaceName || `${displayName}'s Workspace`;
+  const activeTier = (workspaceData?.plan || 'FREE').toUpperCase();
 
   const handleCheckout = (tier: string) => {
     setLoadingPlan(tier);
@@ -62,8 +80,9 @@ export default function SettingsBillingPage() {
         '1 Slack alert rule',
         'Community Discord support',
       ],
-      current: false,
+      current: activeTier === 'FREE',
       tier: 'FREE',
+      maxTraces: 10000,
     },
     {
       name: 'Scale Pro',
@@ -79,8 +98,9 @@ export default function SettingsBillingPage() {
         'Priority email & webhook dispatch SLA',
       ],
       popular: true,
-      current: true,
+      current: activeTier === 'PRO',
       tier: 'PRO',
+      maxTraces: 500000,
     },
     {
       name: 'Enterprise',
@@ -95,10 +115,16 @@ export default function SettingsBillingPage() {
         'Custom Slack & PagerDuty integrations',
         'Dedicated Solutions Architect',
       ],
-      current: false,
+      current: activeTier === 'ENTERPRISE',
       tier: 'ENTERPRISE',
+      maxTraces: 1000000,
     },
   ];
+
+  const currentPlan = plans.find((p) => p.current) || plans[0];
+  const usageCount = workspaceData?.monthlyTraces || 0;
+  const usageLimit = currentPlan.maxTraces;
+  const usagePercent = Math.min(100, Math.round((usageCount / usageLimit) * 100));
 
   return (
     <>
@@ -132,7 +158,7 @@ export default function SettingsBillingPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-white">{workspaceName} is on Scale Pro</h2>
+                  <h2 className="text-lg font-bold text-white">{workspaceName} is on {currentPlan.name}</h2>
                   <Badge variant="success" size="sm">ACTIVE</Badge>
                 </div>
                 <p className="text-xs text-slate-400 mt-1">
@@ -166,10 +192,15 @@ export default function SettingsBillingPage() {
           <div className="mt-6 pt-4 border-t border-slate-800/80">
             <div className="flex justify-between text-xs text-slate-300 mb-1.5 font-medium">
               <span>Monthly Ingestion Usage</span>
-              <span className="font-mono text-indigo-400">89 / 500,000 traces (0.02%)</span>
+              <span className="font-mono text-indigo-400">
+                {usageCount.toLocaleString()} / {usageLimit.toLocaleString()} traces ({usagePercent}%)
+              </span>
             </div>
             <div className="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
-              <div className="h-full bg-indigo-500 rounded-full w-[2%]" />
+              <div
+                className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                style={{ width: `${Math.max(1, usagePercent)}%` }}
+              />
             </div>
           </div>
         </Card>
@@ -190,18 +221,26 @@ export default function SettingsBillingPage() {
                 <Card
                   key={p.name}
                   className={`flex flex-col justify-between relative transition-all ${
-                    p.popular
-                      ? 'border-indigo-500 shadow-xl shadow-indigo-500/10 bg-slate-900/60'
+                    p.current
+                      ? 'border-emerald-500/60 shadow-xl shadow-emerald-500/10 bg-slate-900/60'
+                      : p.popular
+                      ? 'border-indigo-500/50 shadow-xl shadow-indigo-500/10 bg-slate-900/50'
                       : 'border-slate-800 bg-slate-900/40'
                   }`}
                 >
-                  {p.popular && (
+                  {p.current ? (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <span className="bg-indigo-600 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full shadow-md">
+                      <span className="bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full shadow-md">
                         Current Plan
                       </span>
                     </div>
-                  )}
+                  ) : p.popular ? (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                      <span className="bg-indigo-600 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-0.5 rounded-full shadow-md">
+                        Most Popular
+                      </span>
+                    </div>
+                  ) : null}
 
                   <CardHeader>
                     <CardTitle className="text-base">{p.name}</CardTitle>

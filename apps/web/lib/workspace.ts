@@ -8,6 +8,7 @@ export interface SessionWorkspace {
   userName: string | null;
   workspaceId: string;
   workspaceName: string;
+  plan: string;
 }
 
 /**
@@ -65,5 +66,6 @@ export async function getAuthWorkspace(): Promise<SessionWorkspace | null> {
     userName: user.name,
     workspaceId: member.workspaceId,
     workspaceName: member.workspace.name,
+    plan: member.workspace.plan || 'FREE',
   };
 }
