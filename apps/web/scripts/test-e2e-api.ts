@@ -1,4 +1,4 @@
-import { initMonitor } from 'llm-watchdog';
+import { initMonitor } from '../../../packages/sdk/src';
 import { db } from '../lib/db';
 import { hashApiKey, generateApiKey } from '../lib/api-keys';
 import { evaluateWorkspaceAlerts } from '../lib/alert-engine';
