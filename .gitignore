@@ -35,3 +35,8 @@ logs/
 .DS_Store
 Thumbs.db
 *.bak
+
+# Local test scripts with API keys
+test-gemini.ts
+test-*.ts
+simulate_pipeline.py
