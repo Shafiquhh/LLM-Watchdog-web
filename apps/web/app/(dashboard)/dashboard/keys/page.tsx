@@ -30,7 +30,7 @@ export default function ApiKeysPage() {
   const [submitting, setSubmitting] = useState(false);
 
   // Quickstart tab selection
-  const [sdkTab, setSdkTab] = useState<'openai' | 'anthropic' | 'generic'>('openai');
+  const [sdkTab, setSdkTab] = useState<'typescript' | 'python' | 'java' | 'curl'>('typescript');
 
   const fetchKeys = async () => {
     setLoading(true);
@@ -207,12 +207,12 @@ export default function ApiKeysPage() {
               Quickstart Integration Code
             </CardTitle>
             <CardDescription>
-              Drop this non-blocking telemetry snippet into your Node.js or Next.js backend
+              Drop non-blocking telemetry into your TypeScript, Python, Java, or REST backend
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-              {(['openai', 'anthropic', 'generic'] as const).map((tab) => (
+              {(['typescript', 'python', 'java', 'curl'] as const).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setSdkTab(tab)}
@@ -222,14 +222,21 @@ export default function ApiKeysPage() {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {tab === 'openai' ? 'OpenAI Wrapper' : tab === 'anthropic' ? 'Anthropic Wrapper' : 'Generic Trace'}
+                  {tab === 'typescript'
+                    ? 'TypeScript / Node.js'
+                    : tab === 'python'
+                    ? 'Python'
+                    : tab === 'java'
+                    ? 'Java'
+                    : 'cURL / REST API'}
                 </button>
               ))}
             </div>
 
             <div className="relative">
-              <pre className="font-mono text-xs text-slate-300 bg-[#0B0F17] p-4 rounded-xl border border-slate-800 overflow-x-auto">
-                {sdkTab === 'openai' && `import OpenAI from 'openai';
+              <pre className="font-mono text-xs text-slate-300 bg-[#0B0F17] p-4 rounded-xl border border-slate-800 overflow-x-auto leading-relaxed">
+                {sdkTab === 'typescript' && `import OpenAI from 'openai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { initMonitor } from 'llm-watchdog';
 
 // 1. Initialize telemetry watchdog
@@ -237,51 +244,99 @@ const monitor = initMonitor({
   apiKey: process.env.WATCHDOG_API_KEY || '${activeKeyPrefix}...',
 });
 
-// 2. Wrap your OpenAI client instance
-const openai = monitor.wrapOpenAI(new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-}));
+// 2. Wrap your OpenAI or Google Gemini client instance (1-line wrapper!)
+const openai = monitor.wrapOpenAI(new OpenAI({ apiKey: process.env.OPENAI_API_KEY }));
+const genAI = monitor.wrapGemini(new GoogleGenerativeAI(process.env.GEMINI_API_KEY!));
 
-// 3. Make LLM calls normally — telemetry (latency, P95, 429s, tokens) is sent in background!
+// 3. Make LLM calls normally — tokens, latency & costs are buffered non-blocking!
 const response = await openai.chat.completions.create({
   model: 'gpt-4o',
   messages: [{ role: 'user', content: 'Generate structured JSON' }],
   response_format: { type: 'json_object' },
 });`}
 
-                {sdkTab === 'anthropic' && `import Anthropic from '@anthropic-ai/sdk';
-import { initMonitor } from 'llm-watchdog';
+                {sdkTab === 'python' && `import time, threading, requests
+from openai import OpenAI
 
-const monitor = initMonitor({
-  apiKey: process.env.WATCHDOG_API_KEY || '${activeKeyPrefix}...',
-});
+# 1. Non-blocking LLM Watchdog wrapper for Python
+class LLMWatchdog:
+    def __init__(self, client, api_key="${activeKeyPrefix}...", endpoint="https://llm-watchdog-web.vercel.app/api/v1/ingest"):
+        self.api_key = api_key
+        self.endpoint = endpoint
+        self._orig = client.chat.completions.create
+        client.chat.completions.create = self._intercept
 
-const anthropic = monitor.wrapAnthropic(new Anthropic({
-  apiKey: process.env.ANTHROPIC_API_KEY,
-}));
+    def _intercept(self, *args, **kwargs):
+        start = time.time()
+        res = self._orig(*args, **kwargs)
+        latency_ms = int((time.time() - start) * 1000)
+        usage = getattr(res, "usage", None)
 
-// Calls are automatically intercepted and non-blocking telemetry is flushed
-const message = await anthropic.messages.create({
-  model: 'claude-3-5-sonnet-20241022',
-  max_tokens: 1024,
-  messages: [{ role: 'user', content: 'Extract entities' }],
-});`}
+        # Dispatch telemetry asynchronously in background thread
+        payload = {
+            "provider": "openai",
+            "model": kwargs.get("model", "gpt-4o"),
+            "promptTokens": usage.prompt_tokens if usage else 0,
+            "completionTokens": usage.completion_tokens if usage else 0,
+            "latencyMs": latency_ms,
+            "status": "success"
+        }
+        threading.Thread(
+            target=requests.post,
+            args=(self.endpoint,),
+            kwargs={"headers": {"Authorization": f"Bearer {self.api_key}"}, "json": payload},
+            daemon=True
+        ).start()
+        return res
 
-                {sdkTab === 'generic' && `import { initMonitor } from 'llm-watchdog';
+# 2. Call OpenAI as usual in your application
+client = OpenAI()
+LLMWatchdog(client, api_key="${activeKeyPrefix}...")
 
-const monitor = initMonitor({
-  apiKey: process.env.WATCHDOG_API_KEY || '${activeKeyPrefix}...',
-});
+response = client.chat.completions.create(
+    model="gpt-4o",
+    messages=[{"role": "user", "content": "Explain quantum physics"}]
+)`}
 
-// Trace any LLM, Groq, Gemini, or custom pipeline
-const result = await monitor.trace({
-  provider: 'groq',
-  model: 'llama-3.1-70b-versatile',
-  promptSnippet: 'Classify support ticket',
-  schemaValidator: (res) => ({ valid: Boolean(res?.classification) }),
-}, async () => {
-  return await callGroqAPI();
-});`}
+                {sdkTab === 'java' && `import java.net.URI;
+import java.net.http.*;
+
+// Send trace from Java (Spring Boot, Micronaut, Quarkus, or Plain Java 11+)
+HttpClient client = HttpClient.newHttpClient();
+
+String payload = """
+{
+  "provider": "openai",
+  "model": "gpt-4o",
+  "latencyMs": 420,
+  "promptTokens": 15,
+  "completionTokens": 30,
+  "status": "success"
+}
+""";
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://llm-watchdog-web.vercel.app/api/v1/ingest"))
+    .header("Content-Type", "application/json")
+    .header("Authorization", "Bearer ${activeKeyPrefix}...")
+    .POST(HttpRequest.BodyPublishers.ofString(payload))
+    .build();
+
+client.sendAsync(request, HttpResponse.BodyHandlers.discarding());`}
+
+                {sdkTab === 'curl' && `curl -X POST https://llm-watchdog-web.vercel.app/api/v1/ingest \\
+  -H "Authorization: Bearer ${activeKeyPrefix}..." \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "latencyMs": 350,
+    "promptTokens": 20,
+    "completionTokens": 45,
+    "status": "success",
+    "promptSnippet": "Explain black holes",
+    "responseSnippet": "A black hole is formed when massive matter collapses..."
+  }'`}
               </pre>
 
               <Button
@@ -289,11 +344,13 @@ const result = await monitor.trace({
                 size="sm"
                 onClick={() => {
                   const code =
-                    sdkTab === 'openai'
+                    sdkTab === 'typescript'
                       ? `import OpenAI from 'openai';\nimport { initMonitor } from 'llm-watchdog';\nconst monitor = initMonitor({ apiKey: '${activeKeyPrefix}...' });\nconst openai = monitor.wrapOpenAI(new OpenAI());`
-                      : sdkTab === 'anthropic'
-                      ? `import Anthropic from '@anthropic-ai/sdk';\nimport { initMonitor } from 'llm-watchdog';\nconst monitor = initMonitor({ apiKey: '${activeKeyPrefix}...' });\nconst anthropic = monitor.wrapAnthropic(new Anthropic());`
-                      : `import { initMonitor } from 'llm-watchdog';\nconst monitor = initMonitor({ apiKey: '${activeKeyPrefix}...' });`;
+                      : sdkTab === 'python'
+                      ? `from openai import OpenAI\nfrom watchdog import LLMWatchdog\nclient = OpenAI()\nLLMWatchdog(client, api_key='${activeKeyPrefix}...')`
+                      : sdkTab === 'java'
+                      ? `HttpRequest request = HttpRequest.newBuilder().uri(URI.create("https://llm-watchdog-web.vercel.app/api/v1/ingest")).header("Authorization", "Bearer ${activeKeyPrefix}...").build();`
+                      : `curl -X POST https://llm-watchdog-web.vercel.app/api/v1/ingest -H "Authorization: Bearer ${activeKeyPrefix}..." -H "Content-Type: application/json" -d '{"provider":"openai","model":"gpt-4o","promptTokens":10,"completionTokens":20}'`;
                   handleCopy(code);
                 }}
                 className="absolute top-3 right-3 h-7 px-2.5 text-xs bg-slate-900/80 border-slate-700"
