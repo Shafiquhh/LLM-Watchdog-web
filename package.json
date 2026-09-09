@@ -10,6 +10,8 @@
     "lint": "pnpm -r lint"
   },
   "devDependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "dotenv": "^17.4.2",
     "prettier": "^3.3.3",
     "typescript": "^5.6.3"
   }
