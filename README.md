@@ -74,4 +74,4 @@ requests.post(
 )
 ```
 ### 📄 License
-© LLM Watchdog
+MIT © LLM Watchdog
