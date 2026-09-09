@@ -16,6 +16,7 @@ import {
   AlertCircle,
   Terminal,
   Code2,
+  ExternalLink,
 } from 'lucide-react';
 
 export default function ApiKeysPage() {
@@ -211,6 +212,32 @@ export default function ApiKeysPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-indigo-950/20 border border-indigo-500/20 rounded-xl text-xs">
+              <div className="flex items-center gap-2 text-slate-300">
+                <Terminal className="w-4 h-4 text-indigo-400" />
+                <span className="font-medium">Step 1: Install Official SDK:</span>
+                <code className="font-mono text-indigo-300 bg-indigo-900/40 px-2 py-0.5 rounded border border-indigo-500/30">
+                  npm install llm-watchdog
+                </code>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => handleCopy('npm install llm-watchdog')}
+                  className="text-slate-400 hover:text-white flex items-center gap-1 text-[11px] transition-colors"
+                >
+                  <Copy className="w-3 h-3" /> Copy
+                </button>
+                <a
+                  href="https://www.npmjs.com/package/llm-watchdog"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-indigo-400 hover:underline text-[11px] flex items-center gap-1"
+                >
+                  npm page <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+
             <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
               {(['typescript', 'python', 'java', 'curl'] as const).map((tab) => (
                 <button

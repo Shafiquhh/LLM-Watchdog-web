@@ -150,6 +150,31 @@ export default function LandingPage() {
             </Link>
           </div>
 
+          {/* Quick Install Pill */}
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-10">
+            <div className="flex items-center gap-2.5 bg-slate-900/90 border border-slate-800 hover:border-slate-700 rounded-full px-4 py-2 text-xs font-mono text-slate-300 shadow-xl backdrop-blur-md">
+              <Terminal className="w-3.5 h-3.5 text-indigo-400" />
+              <span className="text-slate-500">$</span>
+              <span className="text-indigo-200">npm install llm-watchdog</span>
+              <button
+                onClick={() => handleCopy('npm install llm-watchdog')}
+                className="ml-2 text-slate-400 hover:text-white transition-colors"
+                title="Copy install command"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+            <a
+              href="https://www.npmjs.com/package/llm-watchdog"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-800 bg-slate-900/40 text-xs text-slate-400 hover:text-white hover:border-slate-700 transition-colors"
+            >
+              <span>npm v0.1.0</span>
+              <ExternalLink className="w-3 h-3 text-indigo-400" />
+            </a>
+          </div>
+
           {/* Live Dependency Health Bar */}
           <div className="p-4 rounded-2xl border border-slate-800 bg-slate-900/50 backdrop-blur-xl shadow-2xl text-left">
             <div className="flex items-center justify-between text-xs text-slate-400 mb-3 px-1">
@@ -204,9 +229,20 @@ export default function LandingPage() {
           <h2 className="text-3xl font-bold tracking-tight text-white mb-3">
             Two lines of code. Zero added user latency.
           </h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">
-            Our client SDK wraps standard OpenAI and Anthropic SDKs seamlessly. Telemetry packets are buffered and flushed asynchronously in the background.
+          <p className="text-slate-400 text-sm max-w-xl mx-auto mb-4">
+            Install via npm or stream telemetry directly over HTTP. Our client SDK wraps OpenAI, Google Gemini, and Anthropic seamlessly.
           </p>
+          <div className="inline-flex items-center gap-2 bg-[#0B0F17] border border-slate-800 rounded-full px-4 py-1.5 text-xs font-mono text-slate-300 shadow-inner">
+            <span className="text-slate-500">$</span>
+            <span className="text-indigo-400">npm install llm-watchdog</span>
+            <button
+              onClick={() => handleCopy('npm install llm-watchdog')}
+              className="text-slate-500 hover:text-white ml-1 transition-colors"
+              title="Copy install command"
+            >
+              <Copy className="w-3 h-3" />
+            </button>
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur-md overflow-hidden shadow-2xl">
