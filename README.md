@@ -1,8 +1,9 @@
 # 🛡️ LLM Watchdog
 **The Observability & Cost Tracking Layer for AI Applications.**
 When you run LLM apps in production, upstream API calls can fail silently, spike in latency, or generate surprise token bills. **LLM Watchdog** intercepts your AI calls with one line of code and gives you a real-time dashboard for latency, token costs, error rates, and prompt traces.
-🌐 **Website & Dashboard:** [https://llm-watchdog-web.vercel.app](https://llm-watchdog-web.vercel.app)  
-📦 **npm Package:** [llm-watchdog](https://www.npmjs.com/package/llm-watchdog)
+
+🌐 *Website & Dashboard:* [https://llm-watchdog-web.vercel.app](https://llm-watchdog-web.vercel.app)  
+📦 *npm Package:* [llm-watchdog](https://www.npmjs.com/package/llm-watchdog)
 ---
 ## ⚡ What It Does
 - 📊 **Real-Time Dashboards:** Track total token spend, request volume, and error rates.
