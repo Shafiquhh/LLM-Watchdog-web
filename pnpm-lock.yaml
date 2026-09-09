@@ -8,9 +8,6 @@ importers:
 
   .:
     devDependencies:
-      '@google/generative-ai':
-        specifier: ^0.24.1
-        version: 0.24.1
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
@@ -81,15 +78,6 @@ importers:
       tsx:
         specifier: ^4.23.13
         version: 4.23.13
-      typescript:
-        specifier: ^5.6.3
-        version: 5.9.3
-
-  packages/sdk:
-    devDependencies:
-      '@types/node':
-        specifier: ^20.17.0
-        version: 20.19.43
       typescript:
         specifier: ^5.6.3
         version: 5.9.3
@@ -259,10 +247,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@google/generative-ai@0.24.1':
-    resolution: {integrity: sha512-MqO+MLfM6kjxcKoy0p1wRzG3b4ZZXtPI+z2IE26UogS2Cm/XHO+7gGRBh6gcJsOiIVoH93UwKvW4HdgiOZCy9Q==}
-    engines: {node: '>=18.0.0'}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -985,8 +969,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
-
-  '@google/generative-ai@0.24.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

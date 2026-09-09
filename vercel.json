@@ -1,0 +1,6 @@
+{
+  "": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "pnpm --filter web build",
+  "installCommand": "pnpm install"
+}
