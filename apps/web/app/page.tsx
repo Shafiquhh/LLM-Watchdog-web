@@ -16,7 +16,10 @@ import {
   ExternalLink,
   Flame,
   Layers,
+  Mail,
+  MessageSquare,
   Radio,
+  Send,
   Server,
   ShieldAlert,
   ShieldCheck,
@@ -26,13 +29,55 @@ import {
 } from 'lucide-react';
 
 export default function LandingPage() {
-  const [sdkTab, setSdkTab] = useState<'openai' | 'anthropic'>('openai');
+  const [sdkTab, setSdkTab] = useState<'typescript' | 'python' | 'java' | 'curl'>('typescript');
   const [copied, setCopied] = useState(false);
+
+  // Contact Form State
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactSuccess, setContactSuccess] = useState(false);
+  const [contactError, setContactError] = useState('');
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!contactEmail || !contactMessage) return;
+    setContactSubmitting(true);
+    setContactError('');
+    setContactSuccess(false);
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: contactName,
+          email: contactEmail,
+          message: contactMessage,
+        }),
+      });
+
+      if (res.ok) {
+        setContactSuccess(true);
+        setContactName('');
+        setContactEmail('');
+        setContactMessage('');
+      } else {
+        const data = await res.json();
+        setContactError(data.error || 'Failed to send message.');
+      }
+    } catch {
+      setContactError('Network error. Please try again.');
+    } finally {
+      setContactSubmitting(false);
+    }
   };
 
   return (
@@ -167,26 +212,25 @@ export default function LandingPage() {
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur-md overflow-hidden shadow-2xl">
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-[#0B0F17]/80">
             <div className="flex items-center gap-2">
-              <button
-                onClick={() => setSdkTab('openai')}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                  sdkTab === 'openai'
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                OpenAI (TypeScript)
-              </button>
-              <button
-                onClick={() => setSdkTab('anthropic')}
-                className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                  sdkTab === 'anthropic'
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                Anthropic (TypeScript)
-              </button>
+              {(['typescript', 'python', 'java', 'curl'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setSdkTab(tab)}
+                  className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+                    sdkTab === tab
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {tab === 'typescript'
+                    ? 'TypeScript / Node.js'
+                    : tab === 'python'
+                    ? 'Python'
+                    : tab === 'java'
+                    ? 'Java'
+                    : 'cURL / REST API'}
+                </button>
+              ))}
             </div>
 
             <Button
@@ -194,9 +238,13 @@ export default function LandingPage() {
               size="sm"
               onClick={() => {
                 const text =
-                  sdkTab === 'openai'
+                  sdkTab === 'typescript'
                     ? `import OpenAI from 'openai';\nimport { initMonitor } from 'llm-watchdog';\n\nconst monitor = initMonitor({ apiKey: process.env.WATCHDOG_API_KEY });\nconst openai = monitor.wrapOpenAI(new OpenAI());\n\n// All completions now tracked with P95 latency & schema verification\nconst completion = await openai.chat.completions.create({\n  model: 'gpt-4o',\n  messages: [{ role: 'user', content: 'Extract invoice JSON' }],\n  response_format: { type: 'json_object' },\n});`
-                    : `import Anthropic from '@anthropic-ai/sdk';\nimport { initMonitor } from 'llm-watchdog';\n\nconst monitor = initMonitor({ apiKey: process.env.WATCHDOG_API_KEY });\nconst anthropic = monitor.wrapAnthropic(new Anthropic());\n\nconst msg = await anthropic.messages.create({\n  model: 'claude-3-5-sonnet-20241022',\n  messages: [{ role: 'user', content: 'Summarize ticket' }],\n});`;
+                    : sdkTab === 'python'
+                    ? `from openai import OpenAI\nfrom watchdog import LLMWatchdog\n\nclient = OpenAI()\nLLMWatchdog(client, api_key="saas_live_...")\n\n# Completions automatically intercepted and telemetry pushed non-blocking\nresponse = client.chat.completions.create(\n    model="gpt-4o",\n    messages=[{"role": "user", "content": "Explain quantum physics"}]\n)`
+                    : sdkTab === 'java'
+                    ? `HttpClient client = HttpClient.newHttpClient();\nString payload = "{\\"provider\\":\\"openai\\",\\"model\\":\\"gpt-4o\\",\\"latencyMs\\":420,\\"promptTokens\\":15,\\"completionTokens\\":30,\\"status\\":\\"success\\"}";\nHttpRequest request = HttpRequest.newBuilder().uri(URI.create("https://llm-watchdog-web.vercel.app/api/v1/ingest")).header("Authorization", "Bearer saas_live_...").header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(payload)).build();\nclient.sendAsync(request, HttpResponse.BodyHandlers.discarding());`
+                    : `curl -X POST https://llm-watchdog-web.vercel.app/api/v1/ingest \\\n  -H "Authorization: Bearer saas_live_..." \\\n  -H "Content-Type: application/json" \\\n  -d '{"provider":"gemini","model":"gemini-3.6-flash","latencyMs":350,"promptTokens":20,"completionTokens":45,"status":"success","promptSnippet":"Explain black holes"}'`;
                 handleCopy(text);
               }}
               className="h-7 px-2.5 text-xs border-slate-700 bg-slate-900"
@@ -207,36 +255,106 @@ export default function LandingPage() {
           </div>
 
           <pre className="p-6 font-mono text-xs text-slate-300 bg-[#0B0F17] overflow-x-auto leading-relaxed">
-            {sdkTab === 'openai' ? (
-              <>
-                <span className="text-indigo-400">import</span> OpenAI <span className="text-indigo-400">from</span> <span className="text-emerald-400">&apos;openai&apos;</span>;{'\n'}
-                <span className="text-indigo-400">import</span> {'{ initMonitor }'} <span className="text-indigo-400">from</span> <span className="text-emerald-400">&apos;llm-watchdog&apos;</span>;{'\n\n'}
-                <span className="text-slate-500">// 1. Initialize client watchdog</span>{'\n'}
-                <span className="text-indigo-400">const</span> monitor = <span className="text-cyan-400">initMonitor</span>({'{'} apiKey: process.env.WATCHDOG_API_KEY {'}'});{'\n\n'}
-                <span className="text-slate-500">// 2. Transparently wrap the official SDK</span>{'\n'}
-                <span className="text-indigo-400">const</span> openai = monitor.<span className="text-cyan-400">wrapOpenAI</span>(<span className="text-indigo-400">new</span> OpenAI());{'\n\n'}
-                <span className="text-slate-500">// 3. Make completions as usual — latency, tokens & schema diffs are buffered non-blocking!</span>{'\n'}
-                <span className="text-indigo-400">const</span> completion = <span className="text-indigo-400">await</span> openai.chat.completions.<span className="text-cyan-400">create</span>({'{'}{'\n'}
-                {'  '}model: <span className="text-emerald-400">&apos;gpt-4o&apos;</span>,{'\n'}
-                {'  '}messages: [{'{'} role: <span className="text-emerald-400">&apos;user&apos;</span>, content: <span className="text-emerald-400">&apos;Extract invoice JSON&apos;</span> {'}'}],{'\n'}
-                {'  '}response_format: {'{'} type: <span className="text-emerald-400">&apos;json_object&apos;</span> {'}'},{'\n'}
-                {'}'});
-              </>
-            ) : (
-              <>
-                <span className="text-indigo-400">import</span> Anthropic <span className="text-indigo-400">from</span> <span className="text-emerald-400">&apos;@anthropic-ai/sdk&apos;</span>;{'\n'}
-                <span className="text-indigo-400">import</span> {'{ initMonitor }'} <span className="text-indigo-400">from</span> <span className="text-emerald-400">&apos;llm-watchdog&apos;</span>;{'\n\n'}
-                <span className="text-slate-500">// 1. Initialize client watchdog</span>{'\n'}
-                <span className="text-indigo-400">const</span> monitor = <span className="text-cyan-400">initMonitor</span>({'{'} apiKey: process.env.WATCHDOG_API_KEY {'}'});{'\n\n'}
-                <span className="text-slate-500">// 2. Wrap Anthropic client instance</span>{'\n'}
-                <span className="text-indigo-400">const</span> anthropic = monitor.<span className="text-cyan-400">wrapAnthropic</span>(<span className="text-indigo-400">new</span> Anthropic());{'\n\n'}
-                <span className="text-indigo-400">const</span> message = <span className="text-indigo-400">await</span> anthropic.messages.<span className="text-cyan-400">create</span>({'{'}{'\n'}
-                {'  '}model: <span className="text-emerald-400">&apos;claude-3-5-sonnet-20241022&apos;</span>,{'\n'}
-                {'  '}max_tokens: <span className="text-amber-400">1024</span>,{'\n'}
-                {'  '}messages: [{'{'} role: <span className="text-emerald-400">&apos;user&apos;</span>, content: <span className="text-emerald-400">&apos;Summarize ticket&apos;</span> {'}'}],{'\n'}
-                {'}'});
-              </>
-            )}
+            {sdkTab === 'typescript' && `import OpenAI from 'openai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { initMonitor } from 'llm-watchdog';
+
+// 1. Initialize client watchdog
+const monitor = initMonitor({ apiKey: process.env.WATCHDOG_API_KEY });
+
+// 2. Transparently wrap any client SDK (1 line of code)
+const openai = monitor.wrapOpenAI(new OpenAI());
+const genAI = monitor.wrapGemini(new GoogleGenerativeAI(process.env.GEMINI_API_KEY!));
+
+// 3. Make completions as usual — latency, tokens & schema diffs are buffered non-blocking!
+const completion = await openai.chat.completions.create({
+  model: 'gpt-4o',
+  messages: [{ role: 'user', content: 'Extract invoice JSON' }],
+  response_format: { type: 'json_object' },
+});`}
+
+            {sdkTab === 'python' && `import time, threading, requests
+from openai import OpenAI
+
+# 1. Drop-in non-blocking LLM Watchdog wrapper for Python
+class LLMWatchdog:
+    def __init__(self, client, api_key="saas_live_...", endpoint="https://llm-watchdog-web.vercel.app/api/v1/ingest"):
+        self.api_key = api_key
+        self.endpoint = endpoint
+        self._orig = client.chat.completions.create
+        client.chat.completions.create = self._intercept
+
+    def _intercept(self, *args, **kwargs):
+        start = time.time()
+        res = self._orig(*args, **kwargs)
+        latency_ms = int((time.time() - start) * 1000)
+        usage = getattr(res, "usage", None)
+
+        # Dispatch telemetry asynchronously in background thread
+        payload = {
+            "provider": "openai",
+            "model": kwargs.get("model", "gpt-4o"),
+            "promptTokens": usage.prompt_tokens if usage else 0,
+            "completionTokens": usage.completion_tokens if usage else 0,
+            "latencyMs": latency_ms,
+            "status": "success"
+        }
+        threading.Thread(
+            target=requests.post,
+            args=(self.endpoint,),
+            kwargs={"headers": {"Authorization": f"Bearer {self.api_key}"}, "json": payload},
+            daemon=True
+        ).start()
+        return res
+
+# 2. Call OpenAI normally in your app
+client = OpenAI()
+LLMWatchdog(client, api_key="saas_live_...")
+
+response = client.chat.completions.create(
+    model="gpt-4o",
+    messages=[{"role": "user", "content": "Explain quantum physics"}]
+)`}
+
+            {sdkTab === 'java' && `import java.net.URI;
+import java.net.http.*;
+
+// Send trace from Java (Spring Boot, Micronaut, Quarkus, or Plain Java 11+)
+HttpClient client = HttpClient.newHttpClient();
+
+String payload = """
+{
+  "provider": "openai",
+  "model": "gpt-4o",
+  "latencyMs": 420,
+  "promptTokens": 15,
+  "completionTokens": 30,
+  "status": "success"
+}
+""";
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("https://llm-watchdog-web.vercel.app/api/v1/ingest"))
+    .header("Content-Type", "application/json")
+    .header("Authorization", "Bearer saas_live_...")
+    .POST(HttpRequest.BodyPublishers.ofString(payload))
+    .build();
+
+client.sendAsync(request, HttpResponse.BodyHandlers.discarding());`}
+
+            {sdkTab === 'curl' && `curl -X POST https://llm-watchdog-web.vercel.app/api/v1/ingest \\
+  -H "Authorization: Bearer saas_live_..." \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "latencyMs": 350,
+    "promptTokens": 20,
+    "completionTokens": 45,
+    "status": "success",
+    "promptSnippet": "Explain black holes",
+    "responseSnippet": "A black hole is formed when massive matter collapses..."
+  }'`}
           </pre>
         </div>
       </section>
@@ -389,9 +507,109 @@ export default function LandingPage() {
                 <div className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-400" /> Dedicated Solutions Engineer</div>
               </div>
             </div>
-            <Link href="/dashboard" className="mt-8">
+            <Link href="#contact" className="mt-8">
               <Button variant="outline" className="w-full text-xs">Contact Sales</Button>
             </Link>
+          </Card>
+        </div>
+      </section>
+
+      {/* Contact Section */}
+      <section id="contact" className="py-20 px-6 border-t border-slate-800/80 bg-slate-950/60">
+        <div className="max-w-2xl mx-auto text-center">
+          <Badge variant="purple" className="mb-3">
+            <Mail className="w-3.5 h-3.5 mr-1 text-indigo-400" /> Contact Engineering
+          </Badge>
+          <h2 className="text-3xl font-bold tracking-tight text-white mb-3">
+            Get in touch with our team
+          </h2>
+          <p className="text-slate-400 text-sm mb-8">
+            Have questions about custom model integrations, enterprise volume, or architecture? Send a message and we will respond directly.
+          </p>
+
+          <Card className="border-slate-800 bg-[#0B0F17]/90 text-left p-6 sm:p-8 backdrop-blur-md shadow-2xl">
+            {contactSuccess ? (
+              <div className="text-center py-8 space-y-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-semibold text-white">Message Delivered!</h3>
+                <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                  Thank you for reaching out. We have received your inquiry and our team will get back to you shortly.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setContactSuccess(false)}
+                  className="mt-4 text-xs border-slate-700 text-slate-300"
+                >
+                  Send another message
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handleContactSubmit} className="space-y-4">
+                {contactError && (
+                  <div className="p-3 text-xs bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-lg">
+                    {contactError}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    Your Name <span className="text-slate-500">(Optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="e.g. Alex Smith"
+                    className="w-full bg-slate-900/80 border border-slate-800 rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    Email Address <span className="text-rose-400">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="alex@company.com"
+                    className="w-full bg-slate-900/80 border border-slate-800 rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    Message <span className="text-rose-400">*</span>
+                  </label>
+                  <textarea
+                    required
+                    rows={4}
+                    value={contactMessage}
+                    onChange={(e) => setContactMessage(e.target.value)}
+                    placeholder="Describe your project, expected volume, or questions..."
+                    className="w-full bg-slate-900/80 border border-slate-800 rounded-lg px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors resize-none"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={contactSubmitting}
+                  variant="primary"
+                  className="w-full text-xs py-2.5 flex items-center justify-center gap-2"
+                >
+                  {contactSubmitting ? (
+                    'Sending Message...'
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" /> Send Message
+                    </>
+                  )}
+                </Button>
+              </form>
+            )}
           </Card>
         </div>
       </section>
@@ -405,6 +623,7 @@ export default function LandingPage() {
             <span>— The Observability Layer for Production LLMs</span>
           </div>
           <div className="flex items-center gap-4 text-slate-400">
+            <Link href="#contact" className="hover:text-white">Contact</Link>
             <Link href="/dashboard" className="hover:text-white">Console</Link>
             <Link href="/dashboard/traces" className="hover:text-white">Traces</Link>
             <Link href="/dashboard/keys" className="hover:text-white">API Keys</Link>
