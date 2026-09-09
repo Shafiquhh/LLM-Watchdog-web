@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Destination email kept strictly secure on the server
-    const targetEmail = process.env.CONTACT_RECIPIENT_EMAIL || 'shaqatwork@gmail.com';
+    const targetEmail = process.env.CONTACT_RECIPIENT_EMAIL;
     const senderName = name ? String(name).trim() : 'Website Visitor';
     const senderEmail = String(email).trim();
     const userMessage = String(message).trim();
