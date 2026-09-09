@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { hashApiKey } from '@/lib/api-keys';
 import { evaluateWorkspaceAlerts } from '@/lib/alert-engine';
+import { calculateTraceCost } from '@/lib/pricing';
 
 export async function POST(req: NextRequest) {
   const startTime = performance.now();
@@ -57,34 +58,43 @@ export async function POST(req: NextRequest) {
     }
 
     // 4. Format and sanitize traces for database insertion
-    const recordsToInsert = rawTraces.map((t: any) => ({
-      workspaceId: apiKeyRecord.workspaceId,
-      apiKeyId: apiKeyRecord.id,
-      provider: String(t.provider || 'custom').toLowerCase(),
-      model: String(t.model || 'unknown'),
-      statusCode: Number(t.statusCode ?? 200),
-      status: String(
-        t.status ||
-        (Number(t.statusCode ?? 200) === 429
-          ? 'rate_limit'
-          : Number(t.statusCode ?? 200) >= 400
-          ? 'error'
-          : 'success')
-      ),
-      latencyMs: Number(t.latencyMs ?? 0),
-      promptTokens: Number(t.promptTokens ?? 0),
-      completionTokens: Number(t.completionTokens ?? 0),
-      totalTokens: Number(t.totalTokens ?? ((t.promptTokens ?? 0) + (t.completionTokens ?? 0))),
-      costUsd: Number(t.costUsd ?? 0),
-      schemaValid: t.schemaValid !== false,
-      schemaErrors: t.schemaErrors ? (typeof t.schemaErrors === 'string' ? t.schemaErrors : JSON.stringify(t.schemaErrors)) : null,
-      promptSnippet: t.promptSnippet ? String(t.promptSnippet).slice(0, 1000) : null,
-      responseSnippet: t.responseSnippet ? String(t.responseSnippet).slice(0, 2000) : null,
-      errorMessage: t.errorMessage ? String(t.errorMessage).slice(0, 1000) : null,
-      metadata: t.metadata ? (typeof t.metadata === 'string' ? t.metadata : JSON.stringify(t.metadata)) : null,
-      timestamp: t.timestamp ? new Date(t.timestamp) : new Date(),
-      createdAt: t.timestamp ? new Date(t.timestamp) : new Date(),
-    }));
+    const recordsToInsert = rawTraces.map((t: any) => {
+      const promptTokens = Number(t.promptTokens ?? 0);
+      const completionTokens = Number(t.completionTokens ?? 0);
+      const suppliedCost = Number(t.costUsd ?? 0);
+      const costUsd = suppliedCost > 0
+        ? suppliedCost
+        : calculateTraceCost(String(t.model || ''), promptTokens, completionTokens);
+
+      return {
+        workspaceId: apiKeyRecord.workspaceId,
+        apiKeyId: apiKeyRecord.id,
+        provider: String(t.provider || 'custom').toLowerCase(),
+        model: String(t.model || 'unknown'),
+        statusCode: Number(t.statusCode ?? 200),
+        status: String(
+          t.status ||
+          (Number(t.statusCode ?? 200) === 429
+            ? 'rate_limit'
+            : Number(t.statusCode ?? 200) >= 400
+            ? 'error'
+            : 'success')
+        ),
+        latencyMs: Number(t.latencyMs ?? 0),
+        promptTokens,
+        completionTokens,
+        totalTokens: Number(t.totalTokens ?? (promptTokens + completionTokens)),
+        costUsd,
+        schemaValid: t.schemaValid !== false,
+        schemaErrors: t.schemaErrors ? (typeof t.schemaErrors === 'string' ? t.schemaErrors : JSON.stringify(t.schemaErrors)) : null,
+        promptSnippet: t.promptSnippet ? String(t.promptSnippet).slice(0, 1000) : null,
+        responseSnippet: t.responseSnippet ? String(t.responseSnippet).slice(0, 2000) : null,
+        errorMessage: t.errorMessage ? String(t.errorMessage).slice(0, 1000) : null,
+        metadata: t.metadata ? (typeof t.metadata === 'string' ? t.metadata : JSON.stringify(t.metadata)) : null,
+        timestamp: t.timestamp ? new Date(t.timestamp) : new Date(),
+        createdAt: t.timestamp ? new Date(t.timestamp) : new Date(),
+      };
+    });
 
     // Batch create traces in DB
     const result = await db.telemetryTrace.createMany({
