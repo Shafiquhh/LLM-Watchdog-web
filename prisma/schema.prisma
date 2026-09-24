@@ -61,6 +61,7 @@ model Workspace {
   plan                  String            @default("FREE") // FREE | PRO | ENTERPRISE
   stripeCustomerId      String?           @unique
   stripeSubscriptionId  String?           @unique
+  openaiApiKey          String?
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
   members               WorkspaceMember[]

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { generateApiKey } from '@/lib/api-keys';
 import { getAuthWorkspace } from '@/lib/workspace';
+import { invalidateAuthCache } from '@/lib/gateway-security';
 
 export async function GET() {
   try {
@@ -93,6 +94,9 @@ export async function DELETE(req: NextRequest) {
     await db.apiKey.delete({
       where: { id: keyId },
     });
+
+    // Event-driven instant cache invalidation ("Revoke means Revoke")
+    invalidateAuthCache(existing.hashedKey);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

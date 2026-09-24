@@ -31,7 +31,7 @@ export default function ApiKeysPage() {
   const [submitting, setSubmitting] = useState(false);
 
   // Quickstart tab selection
-  const [sdkTab, setSdkTab] = useState<'typescript' | 'python' | 'java' | 'curl'>('typescript');
+  const [sdkTab, setSdkTab] = useState<'gateway' | 'typescript' | 'python' | 'java' | 'curl'>('gateway');
 
   const fetchKeys = async () => {
     setLoading(true);
@@ -239,7 +239,7 @@ export default function ApiKeysPage() {
             </div>
 
             <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-              {(['typescript', 'python', 'java', 'curl'] as const).map((tab) => (
+              {(['gateway', 'typescript', 'python', 'java', 'curl'] as const).map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setSdkTab(tab)}
@@ -249,8 +249,10 @@ export default function ApiKeysPage() {
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {tab === 'typescript'
-                    ? 'TypeScript / Node.js'
+                  {tab === 'gateway'
+                    ? '⚡ AI Gateway (No SDK Needed)'
+                    : tab === 'typescript'
+                    ? 'TypeScript SDK'
                     : tab === 'python'
                     ? 'Python'
                     : tab === 'java'
@@ -262,6 +264,23 @@ export default function ApiKeysPage() {
 
             <div className="relative">
               <pre className="font-mono text-xs text-slate-300 bg-[#0B0F17] p-4 rounded-xl border border-slate-800 overflow-x-auto leading-relaxed">
+                {sdkTab === 'gateway' && `// 1-Line Helicone-style Proxy: Zero SDK install, works in any language!
+import OpenAI from 'openai';
+
+const openai = new OpenAI({
+  baseURL: 'https://llm-watchdog-web.vercel.app/api/v1/gateway/openai',
+  apiKey: process.env.OPENAI_API_KEY, // Standard OpenAI key
+  defaultHeaders: {
+    'x-watchdog-key': '${activeKeyPrefix}...', // Your LLM-Watchdog ingestion key
+  },
+});
+
+// Telemetry, latency, token usage & cost are tracked automatically
+const response = await openai.chat.completions.create({
+  model: 'gpt-4o',
+  messages: [{ role: 'user', content: 'Explain quantum computing in one sentence.' }],
+});`}
+
                 {sdkTab === 'typescript' && `import OpenAI from 'openai';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { initMonitor } from 'llm-watchdog';
@@ -371,7 +390,9 @@ client.sendAsync(request, HttpResponse.BodyHandlers.discarding());`}
                 size="sm"
                 onClick={() => {
                   const code =
-                    sdkTab === 'typescript'
+                    sdkTab === 'gateway'
+                      ? `import OpenAI from 'openai';\n\nconst openai = new OpenAI({\n  baseURL: 'https://llm-watchdog-web.vercel.app/api/v1/gateway/openai',\n  apiKey: process.env.OPENAI_API_KEY,\n  defaultHeaders: {\n    'x-watchdog-key': '${activeKeyPrefix}...',\n  },\n});`
+                      : sdkTab === 'typescript'
                       ? `import OpenAI from 'openai';\nimport { initMonitor } from 'llm-watchdog';\nconst monitor = initMonitor({ apiKey: '${activeKeyPrefix}...' });\nconst openai = monitor.wrapOpenAI(new OpenAI());`
                       : sdkTab === 'python'
                       ? `from openai import OpenAI\nfrom watchdog import LLMWatchdog\nclient = OpenAI()\nLLMWatchdog(client, api_key='${activeKeyPrefix}...')`

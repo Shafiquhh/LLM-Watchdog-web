@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/components/auth/auth-provider';
+import { MobileBlocker } from '@/components/ui/mobile-blocker';
 
 export const metadata: Metadata = {
   title: 'LLM Watchdog — LLM API Dependency & Output Monitor',
@@ -15,7 +16,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="bg-[#0B0F17] text-slate-100 min-h-screen antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <MobileBlocker />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );
