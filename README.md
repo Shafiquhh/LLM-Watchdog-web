@@ -24,6 +24,7 @@ typescript
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { initMonitor } from 'llm-watchdog';
 ```
+
 1. Initialize Monitor
 ```ruby
 const monitor = initMonitor({
